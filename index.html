@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ROI 计算器</title>
+  <style>
+    :root {
+      --bg: #f3f6ff;
+      --bg-2: #e9efff;
+      --card: #ffffff;
+      --line: #dde5f6;
+      --text: #18233d;
+      --muted: #5f6e8b;
+      --brand: #4d78ff;
+      --brand-soft: #edf3ff;
+      --brand-soft-2: #f5f8ff;
+      --ok: #059669;
+      --header-grad-1: #5e3bff;
+      --header-grad-2: #2d7dff;
+      --shadow: 0 10px 30px rgba(47, 79, 168, 0.12);
+      --glow: 0 0 14px rgba(93, 130, 255, 0.26);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(950px 420px at 10% -15%, #dce8ff 0%, transparent 62%),
+        radial-gradient(780px 360px at 98% 0%, #e8efff 0%, transparent 60%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 1160px;
+      margin: 28px auto 34px;
+      padding: 0 16px;
+    }
+    .header {
+      background: linear-gradient(110deg, var(--header-grad-1), var(--header-grad-2));
+      border: 1px solid rgba(167, 186, 255, 0.35);
+      border-radius: 16px;
+      padding: 22px 24px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+    .header::after {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      background: linear-gradient(125deg, rgba(255, 255, 255, 0.18), transparent 45%, rgba(255, 255, 255, 0.12));
+      pointer-events: none;
+    }
+    .header h1 {
+      margin: 0 0 8px;
+      color: #fff;
+      font-size: 24px;
+      letter-spacing: 0.2px;
+    }
+    .header p {
+      margin: 0;
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .tags {
+      margin-top: 14px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 999px;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(2px);
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.2);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+      vertical-align: middle;
+    }
+    th {
+      background: linear-gradient(100deg, #2f5fff, #4f7eff);
+      color: #fff;
+      font-weight: 600;
+      text-align: left;
+      letter-spacing: 0.2px;
+    }
+    tbody tr:nth-child(odd) td { background: #fbfcff; }
+    tr:last-child td { border-bottom: none; }
+    td.scene { width: 36%; font-weight: 600; }
+    td.value { width: 24%; background: var(--brand-soft) !important; }
+    td.note { color: var(--muted); font-size: 13px; line-height: 1.45; }
+    input[type="number"] {
+      width: 100%;
+      border: 1px solid #c3d1ee;
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 14px;
+      outline: none;
+      color: #233457;
+      background: #fff;
+      transition: all 0.18s ease;
+    }
+    input[type="number"]::placeholder {
+      color: #8fa0c7;
+    }
+    input[type="number"]:focus {
+      border-color: var(--brand);
+      transform: translateY(-1px);
+      box-shadow: 0 0 0 3px rgba(94, 139, 255, 0.2), var(--glow);
+    }
+    .readonly {
+      display: inline-block;
+      min-width: 56px;
+      font-weight: 700;
+      color: #2b529d;
+      text-shadow: none;
+    }
+    .summary {
+      padding: 18px;
+      background:
+        radial-gradient(430px 180px at 120% -10%, rgba(94, 128, 255, 0.2) 0%, transparent 55%),
+        var(--brand-soft-2);
+    }
+    .summary h2 {
+      margin: 0 0 12px;
+      font-size: 19px;
+    }
+    .kpi {
+      border: 1px solid #d9e3fa;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 13px;
+      margin-bottom: 11px;
+      box-shadow: 0 8px 18px rgba(55, 89, 178, 0.12);
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi::after {
+      content: "";
+      position: absolute;
+      width: 180px;
+      height: 180px;
+      right: -120px;
+      top: -120px;
+      background: radial-gradient(circle, rgba(101, 138, 255, 0.2), transparent 65%);
+      pointer-events: none;
+    }
+    .kpi .label {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+    .kpi .num {
+      font-size: 26px;
+      font-weight: 700;
+      color: #173d7a;
+      text-shadow: none;
+      animation: none;
+    }
+    .kpi .num.ok { color: var(--ok); }
+    .footnote {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+      margin-top: 10px;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: translateY(0); filter: brightness(1); }
+      50% { transform: translateY(-1px); filter: brightness(1.12); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .kpi .num { animation: none; }
+      input[type="number"]:focus { transform: none; }
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <h1>ROI 计算器（按任务数量核算）</h1>
+      <p>蓝色单元格对应可输入参数，默认留空。填写后将自动计算理论所需人力、AI替代效果、年度节约及项目 ROI。</p>
+      <div class="tags">
+        <span class="tag">实时计算</span>
+        <span class="tag">支持手动输入</span>
+        <span class="tag">移动端适配</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <table>
+          <thead>
+            <tr>
+              <th>场景</th>
+              <th>数据</th>
+              <th>说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="scene">座席人数（人）</td>
+              <td class="value"><input id="seats" type="number" min="0" step="1" placeholder="手动输入" /></td>
+              <td class="note">企业客服座席数量（用于参考）</td>
+            </tr>
+            <tr>
+              <td class="scene">每通通话时长（分钟）</td>
+              <td class="value"><input id="callMinutes" type="number" min="0" step="0.01" placeholder="手动输入" /></td>
+              <td class="note">平均一通通话需要持续处理的时长</td>
+            </tr>
+            <tr>
+              <td class="scene">接起率（%）</td>
+              <td class="value"><input id="pickupRate" type="number" min="0" max="100" step="0.01" placeholder="手动输入" /></td>
+              <td class="note">与并发有关，通常可按 100% 计</td>
+            </tr>
+            <tr>
+              <td class="scene">日均任务总量（通/天）</td>
+              <td class="value"><input id="dailyTasks" type="number" min="0" step="1" placeholder="手动输入" /></td>
+              <td class="note">每天进线的会话总量</td>
+            </tr>
+            <tr>
+              <td class="scene">单个座席日均处理量（个）</td>
+              <td class="value"><span class="readonly" id="seatDailyCapacity">-</span></td>
+              <td class="note">8*60/通话时长*65%，再乘接起率</td>
+            </tr>
+            <tr>
+              <td class="scene">单个座席年化成本（万元）</td>
+              <td class="value"><input id="seatYearCost" type="number" min="0" step="0.01" placeholder="手动输入" /></td>
+              <td class="note">基础工资、奖金社保、招聘培训、管理及场地设备等综合成本</td>
+            </tr>
+            <tr>
+              <td class="scene">产品年服务费（万元）</td>
+              <td class="value"><input id="annualFee" type="number" min="0" step="0.01" placeholder="手动输入" /></td>
+              <td class="note">产品年化费用，含托管、使用、产品运营等</td>
+            </tr>
+            <tr>
+              <td class="scene">任务总数量（年度）</td>
+              <td class="value"><span class="readonly" id="annualTasks">-</span></td>
+              <td class="note">年度任务总量 = 日均任务总量 × 365</td>
+            </tr>
+            <tr>
+              <td class="scene">理论所需呼入座席人数（年度）</td>
+              <td class="value"><span class="readonly" id="requiredSeats">-</span></td>
+              <td class="note">接起率 × 日均任务总量 / （单个座席日均处理量 × 250工作日）</td>
+            </tr>
+            <tr>
+              <td class="scene">AI自动化率（%）</td>
+              <td class="value"><input id="automationRate" type="number" min="0" max="100" step="0.01" placeholder="手动输入" /></td>
+              <td class="note">AI可独立处理任务占比</td>
+            </tr>
+            <tr>
+              <td class="scene">替代人力效果（人）</td>
+              <td class="value"><span class="readonly" id="fteSaved">-</span></td>
+              <td class="note">等效人力(FTE) = 总任务量 × 自动化率 /（单人日均处理量 × 年工作日）</td>
+            </tr>
+            <tr>
+              <td class="scene">计算年度节约（万元）</td>
+              <td class="value"><span class="readonly" id="annualSaving">-</span></td>
+              <td class="note">年度节约总成本 = 替代人力 × 单个座席年化总成本</td>
+            </tr>
+            <tr>
+              <td class="scene">项目ROI（%）</td>
+              <td class="value"><span class="readonly" id="roi">-</span></td>
+              <td class="note">ROI = (年度节约总成本 - 产品年服务费) / 产品年服务费 × 100%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card summary">
+        <h2>结果看板</h2>
+        <div class="kpi">
+          <div class="label">替代人力效果（人）</div>
+          <div class="num" id="kpiFte">-</div>
+        </div>
+        <div class="kpi">
+          <div class="label">年度节约（万元）</div>
+          <div class="num" id="kpiSaving">-</div>
+        </div>
+        <div class="kpi">
+          <div class="label">项目 ROI（%）</div>
+          <div class="num ok" id="kpiRoi">-</div>
+        </div>
+        <div class="footnote">
+          说明：如任一关键输入为空，则对应结果显示为“-”。可反复修改输入进行敏感性测算。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ids = {
+      seats: document.getElementById("seats"),
+      callMinutes: document.getElementById("callMinutes"),
+      pickupRate: document.getElementById("pickupRate"),
+      dailyTasks: document.getElementById("dailyTasks"),
+      seatYearCost: document.getElementById("seatYearCost"),
+      annualFee: document.getElementById("annualFee"),
+      automationRate: document.getElementById("automationRate"),
+      seatDailyCapacity: document.getElementById("seatDailyCapacity"),
+      annualTasks: document.getElementById("annualTasks"),
+      requiredSeats: document.getElementById("requiredSeats"),
+      fteSaved: document.getElementById("fteSaved"),
+      annualSaving: document.getElementById("annualSaving"),
+      roi: document.getElementById("roi"),
+      kpiFte: document.getElementById("kpiFte"),
+      kpiSaving: document.getElementById("kpiSaving"),
+      kpiRoi: document.getElementById("kpiRoi")
+    };
+
+    function n(v) {
+      if (v === "" || v === null || v === undefined) return null;
+      const num = Number(v);
+      return Number.isFinite(num) ? num : null;
+    }
+
+    function fmt(v, d = 2) {
+      return Number.isFinite(v) ? v.toFixed(d) : "-";
+    }
+
+    function render() {
+      const callMinutes = n(ids.callMinutes.value);
+      const pickupRate = n(ids.pickupRate.value);
+      const dailyTasks = n(ids.dailyTasks.value);
+      const seatYearCost = n(ids.seatYearCost.value);
+      const annualFee = n(ids.annualFee.value);
+      const automationRate = n(ids.automationRate.value);
+
+      const pickup = pickupRate === null ? null : pickupRate / 100;
+      const auto = automationRate === null ? null : automationRate / 100;
+
+      let seatDailyCapacity = null;
+      if (callMinutes !== null && callMinutes > 0 && pickup !== null) {
+        seatDailyCapacity = (8 * 60 / callMinutes) * 0.65 * pickup;
+      }
+
+      let annualTasks = null;
+      if (dailyTasks !== null) annualTasks = dailyTasks * 365;
+
+      let requiredSeats = null;
+      if (pickup !== null && dailyTasks !== null && seatDailyCapacity !== null && seatDailyCapacity > 0) {
+        requiredSeats = (pickup * dailyTasks * 250) / (seatDailyCapacity * 250);
+      }
+
+      let fteSaved = null;
+      if (annualTasks !== null && auto !== null && seatDailyCapacity !== null && seatDailyCapacity > 0) {
+        fteSaved = (annualTasks * auto) / (seatDailyCapacity * 250);
+      }
+
+      let annualSaving = null;
+      if (fteSaved !== null && seatYearCost !== null) {
+        annualSaving = fteSaved * seatYearCost;
+      }
+
+      let roi = null;
+      if (annualSaving !== null && annualFee !== null && annualFee > 0) {
+        roi = ((annualSaving - annualFee) / annualFee) * 100;
+      }
+
+      ids.seatDailyCapacity.textContent = fmt(seatDailyCapacity, 2);
+      ids.annualTasks.textContent = fmt(annualTasks, 0);
+      ids.requiredSeats.textContent = fmt(requiredSeats, 2);
+      ids.fteSaved.textContent = fmt(fteSaved, 2);
+      ids.annualSaving.textContent = fmt(annualSaving, 2);
+      ids.roi.textContent = fmt(roi, 2);
+
+      ids.kpiFte.textContent = fmt(fteSaved, 2);
+      ids.kpiSaving.textContent = fmt(annualSaving, 2);
+      ids.kpiRoi.textContent = fmt(roi, 2);
+    }
+
+    ["input", "change"].forEach((eventName) => {
+      Object.values(ids).forEach((el) => {
+        if (el && el.tagName === "INPUT") el.addEventListener(eventName, render);
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
